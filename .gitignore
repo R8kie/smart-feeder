@@ -1,1 +1,32 @@
+# PlatformIO / C++ / ESP32
+.pio/
+.vscode/.browse.c_cpp.db*
+.vscode/c_cpp_properties.json
+.vscode/launch.json
+.vscode/ipch/
+*.bin
+*.elf
+*.map
 
+# Секреты (если будет отладочный Wi-Fi)
+firmware/include/secrets.h
+firmware_cam/include/secrets.h
+
+# Flutter 3 / Dart 3 для приложения
+app/.dart_tool/
+app/.flutter-plugins
+app/.flutter-plugins-dependencies
+app/.packages
+app/.pub-cache/
+app/.pub/
+app/build/
+app/ios/Pods/
+app/android/.gradle/
+app/android/local.properties
+app/android/key.properties
+*.jks
+
+# Система и редакторы
+.DS_Store
+Thumbs.db
+*.log
