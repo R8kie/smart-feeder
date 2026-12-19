@@ -5,7 +5,7 @@
 ```
 smart-feeder/
 ├── firmware/          # Основной ESP32-S3 (C++ / PlatformIO)
-├── firmware_cam/      # Вторая плата ESP32-S3 с камерой (если будете шить её отдельно)
+├── firmware_cam/      # Вторая плата ESP32-S3 с камерой 
 ├── app/               # Мобильное приложение (Dart / Flutter)
 ├── docs/
 │   ├── protocol.md    # Общие UUID характеристик BLE и JSON-поля
