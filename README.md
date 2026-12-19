@@ -1,5 +1,5 @@
 # smart-feeder
-
+'''
 smart-feeder/
 ├── firmware/          # Основной ESP32-S3 (C++ / PlatformIO)
 ├── firmware_cam/      # Вторая плата ESP32-S3 с камерой (если будете шить её отдельно)
@@ -9,3 +9,4 @@ smart-feeder/
 │   └── hardware.md    # Заметки и распиновка MCP23017
 ├── .gitignore
 └── README.md
+'''
