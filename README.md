@@ -9,7 +9,7 @@ smart-feeder/
 ├── app/               # Мобильное приложение (Dart / Flutter)
 ├── docs/
 │   ├── protocol.md    # Общие UUID характеристик BLE и JSON-поля
-│   └── hardware.md    # Заметки сборщика и распиновка MCP23017
+│   └── hardware.md    # Заметки for hardware и распиновка MCP23017
 ├── .gitignore
 └── README.md
 ```
