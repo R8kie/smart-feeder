@@ -3,13 +3,122 @@
 
 import 'dart:async';
 import 'dart:math';
-
+import 'dart:convert';
+import 'package:flutter_blue_plus/flutter_blue_plus.dart';
 import 'package:flutter/material.dart';
 
 void main() => runApp(const SmartFeederApp());
 
 final messengerKey = GlobalKey<ScaffoldMessengerState>();
 final app = AppState();
+final bleLink = FeederBleLink();
+
+class FeederBleLink {
+  BluetoothDevice? _device;
+  BluetoothCharacteristic? _statusChar;
+  BluetoothCharacteristic? _scheduleChar;
+  BluetoothCharacteristic? _commandChar;
+  StreamSubscription<List<int>>? _statusSub;
+
+  Future<void> sync(AppState state) async {
+    await FlutterBluePlus.startScan(
+      withServices: [Guid(FeederUuids.service)],
+      timeout: const Duration(seconds: 6),
+    );
+
+    ScanResult? match;
+    await for (final batch in FlutterBluePlus.scanResults) {
+      if (batch.isNotEmpty) {
+        match = batch.first;
+        break;
+      }
+    }
+    await FlutterBluePlus.stopScan();
+
+    if (match == null) {
+      state.update(() => state.bleConnected = false);
+      state.say('Feeder-S3 не найдена рядом');
+      return;
+    }
+
+    _device = match.device;
+    await _device!.connect(timeout: const Duration(seconds: 8));
+    final services = await _device!.discoverServices();
+
+    for (final s in services) {
+      if (s.uuid != Guid(FeederUuids.service)) continue;
+      for (final c in s.characteristics) {
+        if (c.uuid == Guid(FeederUuids.status)) _statusChar = c;
+        if (c.uuid == Guid(FeederUuids.schedule)) _scheduleChar = c;
+        if (c.uuid == Guid(FeederUuids.command)) _commandChar = c;
+      }
+    }
+
+    if (_statusChar != null) {
+      final raw = await _statusChar!.read();
+      _applyStatusJson(raw, state);
+      await _statusChar!.setNotifyValue(true);
+      await _statusSub?.cancel();
+      _statusSub = _statusChar!.onValueReceived
+          .listen((bytes) => _applyStatusJson(bytes, state));
+    }
+
+    await sendCommand({
+      'cmd': 'sync_time',
+      'unixTs': DateTime.now().millisecondsSinceEpoch ~/ 1000,
+    });
+
+    if (state.pendingSync && _scheduleChar != null) {
+      final payload = jsonEncode({
+        'configVersion': state.configVersion + 1,
+        'updatedAt': DateTime.now().millisecondsSinceEpoch ~/ 1000,
+        'quietMode': false,
+        'slots': [
+          for (final f in state.feedings)
+            {
+              'id': f.id,
+              'enabled': f.enabled,
+              'hour': f.time.hour,
+              'minute': f.time.minute,
+              'days': 127,
+              'grams': f.grams,
+              'slowParts': 1,
+              'slowPauseSec': 0,
+              'skipIfLeftoverG': 30,
+            },
+        ],
+      });
+      await _scheduleChar!.write(utf8.encode(payload));
+    }
+
+    state.syncBle();
+  }
+
+  Future<void> sendCommand(Map<String, Object?> cmd) async {
+    if (_commandChar == null) return;
+    await _commandChar!.write(utf8.encode(jsonEncode(cmd)));
+  }
+
+  void _applyStatusJson(List<int> bytes, AppState state) {
+    if (bytes.isEmpty) return;
+    final map = jsonDecode(utf8.decode(bytes)) as Map<String, dynamic>;
+    state.update(() {
+      state.bleConnected = true;
+      state.lastSync = DateTime.now();
+      state.configVersion =
+          (map['configVersion'] as num?)?.toInt() ?? state.configVersion;
+      state.bowlWeightG =
+          (map['bowlWeightG'] as num?)?.toDouble() ?? state.bowlWeightG;
+      state.vbatV = (map['vbatV'] as num?)?.toDouble() ?? state.vbatV;
+      state.mainsConnected = (map['mains'] as bool?) ?? state.mainsConnected;
+      state.tempC = (map['tempC'] as num?)?.toDouble() ?? state.tempC;
+      state.humidityPct =
+          (map['humidityPct'] as num?)?.toDouble() ?? state.humidityPct;
+      state.camEvent = (map['camEvent'] as String?) ?? state.camEvent;
+    });
+  }
+}
+
 
 abstract final class FeederUuids {
   static const service = '8f4e0001-6c2a-4b9d-9e1f-3a7c5d200000';
@@ -1301,8 +1410,8 @@ class SchedulePage extends StatelessWidget {
                           leading: Icon(Icons.sync_rounded, color: cs.primary),
                           title: const Text('Unsynced schedule changes'),
                           trailing: TextButton(
-                            onPressed: () {
-                              app.syncBle();
+                            onPressed: () async {
+                              await bleLink.sync(app);
                               app.say(
                                 'Synced to ESP32-S3 (#${app.configVersion})',
                               );
@@ -1892,8 +2001,8 @@ class DevicePage extends StatelessWidget {
                       'Last sync ${fmtDt(app.lastSync)} · config #${app.configVersion}',
                     ),
                     trailing: TextButton(
-                      onPressed: () {
-                        app.syncBle();
+                      onPressed: () async {
+                        await bleLink.sync(app);
                         app.say('BLE synced (#${app.configVersion})');
                       },
                       child: const Text('Sync'),
