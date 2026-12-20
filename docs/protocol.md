@@ -5,16 +5,17 @@
 
 ## UUID сервиса и характеристик
 
-- SERVICE:  8f4e0001-6c2a-4b9d-9e1f-3a7c5d200000
-- STATUS:   8f4e0002-6c2a-4b9d-9e1f-3a7c5d200000 (Read, Notify)
-- SCHEDULE: 8f4e0003-6c2a-4b9d-9e1f-3a7c5d200000 (Read, Write)
-- COMMAND:  8f4e0004-6c2a-4b9d-9e1f-3a7c5d200000 (Write)
-- LOGS:     8f4e0005-6c2a-4b9d-9e1f-3a7c5d200000 (Read, Notify)
+- 'SERVICE':  '8f4e0001-6c2a-4b9d-9e1f-3a7c5d200000'
+- 'STATUS':   '8f4e0002-6c2a-4b9d-9e1f-3a7c5d200000' (Read, Notify)
+- 'SCHEDULE': '8f4e0003-6c2a-4b9d-9e1f-3a7c5d200000' (Read, Write)
+- 'COMMAND':  '8f4e0004-6c2a-4b9d-9e1f-3a7c5d200000' (Write)
+- 'LOGS':     '8f4e0005-6c2a-4b9d-9e1f-3a7c5d200000' (Read, Notify)
 
 ## 1. STATUS (...0002, ESP32 → телефон)
 
 Отдаёт текущее состояние кормушки при чтении и при изменении событий.
 
+'''json
 {
   "configVersion": 12,
   "bowlWeightG": 42.5,
@@ -30,14 +31,14 @@
   "errorCode": "none",
   "lastLogId": 148
 }
-
-Возможные значения errorCode: none, low_battery_motors_locked (ниже 7,0 В), drv8833_fault, auger_jam, tray_limit_timeout, scale_error.
-Возможные значения camEvent: none, cat_detected, bowl_empty, food_present.
+'''
+Возможные значения 'errorCode': 'none', 'low_battery_motors_locked' (ниже 7,0 В), 'drv8833_fault', 'auger_jam', 'tray_limit_timeout', 'scale_error'.
+Возможные значения 'camEvent': 'none', 'cat_detected', 'bowl_empty', 'food_present'.
 
 ## 2. SCHEDULE (...0003, чтение и запись)
 
-Хранит таблицу кормлений целиком. days — битовая маска дней недели (бит 0 = Пн ... бит 6 = Вс; 127 = каждый день).
-
+Хранит таблицу кормлений целиком. 'days' — битовая маска дней недели (бит 0 = Пн ... бит 6 = Вс; 127 = каждый день).
+'''json
 {
   "configVersion": 13,
   "updatedAt": 1766213200,
@@ -56,33 +57,43 @@
     }
   ]
 }
-
+'''
 ## 3. COMMAND (...0004, телефон → ESP32)
 
-В одном пакете передаётся поле cmd и параметры конкретной команды:
-
+В одном пакете передаётся поле 'cmd' и параметры конкретной команды:
+'''json
 - Разовая подача корма:
 { "cmd": "feed_now", "grams": 25 }
-
+'''
+'''json
 - Сверка встроенных часов RTC при подключении:
 { "cmd": "sync_time", "unixTs": 1766213250 }
+'''
 
+'''json
 - Обнуление весов HX711 (пустая миска):
 { "cmd": "tare_scale" }
+'''
 
+'''json
 - Калибровка весов по эталонному грузу (в граммах):
 { "cmd": "calibrate_scale", "knownGrams": 500 }
+'''
 
+'''json
 - Тестовый прокрут или сохранение калибровки шнека:
 { "cmd": "calibrate_auger", "runSec": 5, "measuredGrams": 32.0 }
+'''
 
+'''json
 - Запрос записей журнала новее указанного номера:
 { "cmd": "fetch_logs", "afterLogId": 145 }
+'''
 
 ## 4. LOGS (...0005, ESP32 → телефон)
 
-После команды fetch_logs плата присылает новые записи пачками по 3–5 штук (чтобы не упираться в лимит длины пакета BLE):
-
+После команды 'fetch_logs' плата присылает новые записи пачками по 3–5 штук (чтобы не упираться в лимит длины пакета BLE):
+'''json
 {
   "hasMore": false,
   "items": [
@@ -108,3 +119,4 @@
     }
   ]
 }
+'''
