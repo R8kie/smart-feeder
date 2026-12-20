@@ -2074,7 +2074,7 @@ class DevicePage extends StatelessWidget {
                     ),
                   ListTile(
                     leading: const Icon(Icons.brightness_6_outlined),
-                    title: Text('TFT ILI9341 brightness ${app.brightness}%'),
+                    title: Text('Brightness ${app.brightness}%'),
                     subtitle: Slider(
                       value: app.brightness.toDouble(),
                       min: 10,
